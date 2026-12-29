@@ -250,14 +250,21 @@ function drawCrystalPayload() {
   ctx.lineTo(halfLength * 0.25, 6);
   ctx.stroke();
 
-  // Fragile glowing crystal riding on the beam
+  // Fragile glowing crystal riding on the beam with gentle levitation & shimmer
   const cx = offset * halfLength;
-  const cy = -18;
+  const bob = Math.sin(state.time * 4.2) * 2.2;
+  const cy = -18 + bob;
   const crystalColor = flashTimer > 0 || status === "WARNING" ? "#fb7185" : "#67e8f9";
   const crystalCore = flashTimer > 0 || status === "WARNING" ? "#ffe4e6" : "#ecfeff";
 
+  // Soft solar shadow cast onto the beam beneath the crystal
+  ctx.fillStyle = "rgba(2, 6, 23, 0.45)";
+  ctx.beginPath();
+  ctx.ellipse(cx, 0, 11 + Math.abs(bob) * 0.6, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.shadowColor = crystalColor;
-  ctx.shadowBlur = 18;
+  ctx.shadowBlur = 18 + Math.sin(state.time * 5) * 4;
   ctx.fillStyle = crystalColor;
   ctx.beginPath();
   ctx.moveTo(cx, cy - 16);
@@ -304,6 +311,55 @@ const orb = {
   y: HEIGHT * 0.24,
   radius: 9,
 };
+
+// Glowing particle effects
+let particles = [];
+
+function spawnParticles(x, y, color, count = 10, speed = 75) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const v = speed * (0.4 + Math.random() * 0.8);
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * v,
+      vy: Math.sin(angle) * v,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8,
+      r: 1.5 + Math.random() * 2.5,
+      color,
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= Math.pow(0.25, dt);
+    p.vy *= Math.pow(0.25, dt);
+    p.life -= dt;
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
 
 // Moving solar penumbras that sweep across the observatory environment
 let solarPenumbras = [];
@@ -409,6 +465,7 @@ function updateIons(dt) {
       const inPenumbra = getPenumbraIntensityAt(ptBefore.x) > 0.2;
       const bonus = state.phase === 2 && inPenumbra ? 10 : 5;
       state.score += bonus;
+      spawnParticles(ptBefore.x, ptBefore.y, inPenumbra ? "#fb923c" : "#f5c451", 8, 65);
       // Level 2 synergy: focusing ions restores a small amount of crystal stability & energy
       if (state.phase === 2) {
         crystalPayload.integrity = Math.min(100, crystalPayload.integrity + 6);
@@ -453,6 +510,23 @@ function drawIons() {
     const y = pt.y + sway;
     const color = ion.polarity === 1 ? "#38bdf8" : "#c084fc";
     const core = ion.polarity === 1 ? "#e0f2fe" : "#f3e8ff";
+
+    // Ion plasma trail along the winding tube
+    const trailDir = ion.speed >= 0 ? -1 : 1;
+    const trailT = (ion.t + trailDir * 0.022 + 1) % 1;
+    const trailPt = getIonTubePoint(trailT);
+    ctx.save();
+    const trailGrad = ctx.createLinearGradient(x, y, trailPt.x, trailPt.y);
+    trailGrad.addColorStop(0, ion.polarity === 1 ? "rgba(56, 189, 248, 0.55)" : "rgba(192, 132, 252, 0.55)");
+    trailGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.strokeStyle = trailGrad;
+    ctx.lineWidth = ion.radius * 0.9;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(trailPt.x, trailPt.y);
+    ctx.stroke();
+    ctx.restore();
 
     ctx.save();
     // Focus lock-on ring and tether beam when player focuses the ion
@@ -629,6 +703,7 @@ function update(dt) {
   if (state.mode === "paused") return;
   updateSolarPenumbras(dt);
   updateIons(dt);
+  updateParticles(dt);
   if (state.mode !== "playing") return;
   updateCrystalPayload(dt);
   updateHUD();
@@ -717,6 +792,7 @@ function update(dt) {
   if (distToOrb < player.radius + orb.radius) {
     state.score += 10;
     state.energy = Math.min(state.maxEnergy, state.energy + 20);
+    spawnParticles(orb.x, orb.y, "#f5c451", 14, 95);
     updateHUD();
     respawnOrb();
   }
@@ -1329,6 +1405,7 @@ function render() {
   drawCrystalPayload();
   drawOrb();
   drawPlayer();
+  drawParticles();
 }
 
 function loop(timestamp) {
