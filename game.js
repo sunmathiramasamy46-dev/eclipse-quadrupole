@@ -93,6 +93,7 @@ const crystalPayload = {
   pivotY: 112,
   halfLength: 125,
   angle: 0,      // radians
+  angularVel: 0, // dynamic tilt velocity
   offset: 0,     // -1 (left tip) .. +1 (right tip)
   vel: 0,
   integrity: 100,
@@ -102,6 +103,7 @@ const crystalPayload = {
 
 function resetCrystalPayload() {
   crystalPayload.angle = 0;
+  crystalPayload.angularVel = 0;
   crystalPayload.offset = 0;
   crystalPayload.vel = 0;
   crystalPayload.integrity = 100;
@@ -114,10 +116,18 @@ function updateCrystalPayload(dt) {
     crystalPayload.flashTimer = Math.max(0, crystalPayload.flashTimer - dt);
   }
 
-  // Beam tilts with Penumbra control + subtle cosmic sway scaled by level
-  const sway = Math.sin(state.time * (0.9 + state.phase * 0.2)) * (0.08 + state.phase * 0.025);
-  const targetAngle = quadrupole.penumbra * 0.32 + sway;
-  crystalPayload.angle += (targetAngle - crystalPayload.angle) * Math.min(1, dt * 6);
+  // Dynamic beam tilt: responds to player position along the tube + Penumbra fine trim
+  const playerTilt = (player.tubeT - 0.5) * 0.65;
+  const trimTilt = quadrupole.penumbra * 0.28;
+  const sway = Math.sin(state.time * (0.85 + state.phase * 0.15)) * (0.04 + state.phase * 0.015);
+  const targetAngle = Math.max(-0.48, Math.min(0.48, playerTilt + trimTilt + sway));
+
+  // Spring-damped rotational physics for responsive beam feel
+  const springK = 18;
+  const damping = 5.5;
+  crystalPayload.angularVel += (targetAngle - crystalPayload.angle) * springK * dt;
+  crystalPayload.angularVel *= Math.exp(-damping * dt);
+  crystalPayload.angle += crystalPayload.angularVel * dt;
 
   // Gravity slides the crystal; Umbra (focus) stabilizes it toward the center
   const gravity = 1.15;
@@ -223,6 +233,13 @@ function drawCrystalPayload() {
   ctx.fillRect(-barW / 2, 16, barW, barH);
   ctx.fillStyle = status === "WARNING" ? "#fb7185" : "#f5c451";
   ctx.fillRect(-barW / 2, 16, barW * (integrity / 100), barH);
+
+  // Live tilt angle readout (degrees)
+  const deg = (angle * (180 / Math.PI)).toFixed(1);
+  ctx.fillStyle = "rgba(186, 230, 253, 0.78)";
+  ctx.font = "600 10px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`${deg > 0 ? "+" : ""}${deg}°`, 0, 32);
 
   ctx.restore();
 }
