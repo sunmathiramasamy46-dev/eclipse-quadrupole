@@ -17,6 +17,14 @@ const overlay = document.getElementById("overlay");
 const menuPanel = document.getElementById("menuPanel");
 const instructionsPanel = document.getElementById("instructionsPanel");
 const pausePanel = document.getElementById("pausePanel");
+const victoryPanel = document.getElementById("victoryPanel");
+const victorySubtitle = document.getElementById("victorySubtitle");
+const victoryScore = document.getElementById("victoryScore");
+const victoryStability = document.getElementById("victoryStability");
+const victoryEnergy = document.getElementById("victoryEnergy");
+const nextLevelBtn = document.getElementById("nextLevelBtn");
+const replayBtn = document.getElementById("replayBtn");
+const victoryMenuBtn = document.getElementById("victoryMenuBtn");
 const playBtn = document.getElementById("playBtn");
 const instructionsBtn = document.getElementById("instructionsBtn");
 const backBtn = document.getElementById("backBtn");
@@ -412,12 +420,25 @@ function showPanel(panel) {
   menuPanel.classList.add("hidden");
   instructionsPanel.classList.add("hidden");
   pausePanel.classList.add("hidden");
+  victoryPanel.classList.add("hidden");
   if (panel) {
     panel.classList.remove("hidden");
     overlay.classList.add("visible");
   } else {
     overlay.classList.remove("visible");
   }
+}
+
+function triggerVictory() {
+  state.mode = "victory";
+  const cfg = getCurrentLevelConfig();
+  victorySubtitle.textContent = `Level ${state.phase} (${cfg.name}) — Ions focused and crystal stabilized.`;
+  victoryScore.textContent = String(state.score);
+  victoryStability.textContent = `${Math.round(crystalPayload.integrity)}%`;
+  victoryEnergy.textContent = `${Math.round(state.energy)}%`;
+  nextLevelBtn.style.display = state.phase < 2 ? "inline-block" : "none";
+  showPanel(victoryPanel);
+  updateTutorialCard();
 }
 
 function showMainMenu() {
@@ -502,6 +523,13 @@ function update(dt) {
   if (state.mode !== "playing") return;
   updateCrystalPayload(dt);
   updateHUD();
+
+  // Check level completion: target score reached + crystal stabilized
+  const targetScore = getCurrentLevelConfig().targetScore;
+  if (state.score >= targetScore && crystalPayload.status === "STABLE") {
+    triggerVictory();
+    return;
+  }
 
   // Keyboard movement along the winding ion tube
   let moveDir = 0;
@@ -1162,6 +1190,15 @@ instructionsBtn.addEventListener("click", () => {
 backBtn.addEventListener("click", showMainMenu);
 resumeBtn.addEventListener("click", togglePause);
 menuBtn.addEventListener("click", showMainMenu);
+
+nextLevelBtn.addEventListener("click", () => {
+  state.selectedLevel = 2;
+  levelButtons.forEach((b) => b.classList.toggle("active", Number(b.dataset.level) === 2));
+  startGame();
+});
+
+replayBtn.addEventListener("click", startGame);
+victoryMenuBtn.addEventListener("click", showMainMenu);
 
 umbraSlider.addEventListener("input", () => {
   const next = Number(umbraSlider.value) / 100;
