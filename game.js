@@ -6,9 +6,15 @@ const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const phaseEl = document.getElementById("phase");
 const overlay = document.getElementById("overlay");
-const overlayTitle = document.getElementById("overlayTitle");
-const overlaySubtitle = document.getElementById("overlaySubtitle");
-const startBtn = document.getElementById("startBtn");
+const menuPanel = document.getElementById("menuPanel");
+const instructionsPanel = document.getElementById("instructionsPanel");
+const pausePanel = document.getElementById("pausePanel");
+const playBtn = document.getElementById("playBtn");
+const instructionsBtn = document.getElementById("instructionsBtn");
+const backBtn = document.getElementById("backBtn");
+const resumeBtn = document.getElementById("resumeBtn");
+const menuBtn = document.getElementById("menuBtn");
+const levelButtons = document.querySelectorAll(".level-btn");
 
 // Logical game resolution
 const WIDTH = 960;
@@ -16,9 +22,10 @@ const HEIGHT = 540;
 
 // Game state
 const state = {
-  mode: "menu", // "menu" | "playing" | "paused"
+  mode: "menu", // "menu" | "instructions" | "playing" | "paused"
   score: 0,
   phase: 1,
+  selectedLevel: 1,
   time: 0,
   lastFrameTime: 0,
 };
@@ -75,27 +82,44 @@ function respawnOrb() {
   orb.y = margin + Math.random() * (HEIGHT - margin * 2);
 }
 
+function showPanel(panel) {
+  menuPanel.classList.add("hidden");
+  instructionsPanel.classList.add("hidden");
+  pausePanel.classList.add("hidden");
+  if (panel) {
+    panel.classList.remove("hidden");
+    overlay.classList.add("visible");
+  } else {
+    overlay.classList.remove("visible");
+  }
+}
+
+function showMainMenu() {
+  state.mode = "menu";
+  state.phase = state.selectedLevel;
+  updateHUD();
+  showPanel(menuPanel);
+}
+
 function startGame() {
   state.mode = "playing";
   state.score = 0;
-  state.phase = 1;
+  state.phase = state.selectedLevel;
+  player.speed = 260 + state.selectedLevel * 25;
   player.x = WIDTH / 2;
   player.y = HEIGHT / 2;
   respawnOrb();
   updateHUD();
-  overlay.classList.remove("visible");
+  showPanel(null);
 }
 
 function togglePause() {
   if (state.mode === "playing") {
     state.mode = "paused";
-    overlayTitle.textContent = "PAUSED";
-    overlaySubtitle.textContent = "Press P or click Resume to continue";
-    startBtn.textContent = "RESUME";
-    overlay.classList.add("visible");
+    showPanel(pausePanel);
   } else if (state.mode === "paused") {
     state.mode = "playing";
-    overlay.classList.remove("visible");
+    showPanel(null);
   }
 }
 
@@ -276,13 +300,25 @@ canvas.addEventListener("pointerleave", () => {
   pointer.active = false;
 });
 
-startBtn.addEventListener("click", () => {
-  if (state.mode === "paused") {
-    togglePause();
-  } else {
-    startGame();
-  }
+levelButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.selectedLevel = Number(btn.dataset.level);
+    levelButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    state.phase = state.selectedLevel;
+    updateHUD();
+  });
 });
+
+playBtn.addEventListener("click", startGame);
+
+instructionsBtn.addEventListener("click", () => {
+  state.mode = "instructions";
+  showPanel(instructionsPanel);
+});
+
+backBtn.addEventListener("click", showMainMenu);
+resumeBtn.addEventListener("click", togglePause);
+menuBtn.addEventListener("click", showMainMenu);
 
 // Initialize
 setupCanvas();

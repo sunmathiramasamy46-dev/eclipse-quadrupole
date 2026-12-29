@@ -26,10 +26,44 @@
       <canvas id="gameCanvas" width="960" height="540"></canvas>
 
       <div id="overlay" class="overlay visible">
-        <h1 id="overlayTitle">ECLIPSE QUADRUPOLE</h1>
-        <p id="overlaySubtitle">Phase 1 &mdash; Game Setup</p>
-        <p class="controls-hint">Move: <strong>WASD / Arrow Keys</strong> or <strong>Mouse</strong> &bull; Pause: <strong>P</strong></p>
-        <button id="startBtn" type="button">START GAME</button>
+        <div id="menuPanel" class="menu-panel">
+          <h1 id="overlayTitle">ECLIPSE QUADRUPOLE</h1>
+          <p id="overlaySubtitle">Align the field. Capture the light.</p>
+
+          <div class="level-select" role="group" aria-label="Level Selection">
+            <span class="section-label">SELECT LEVEL</span>
+            <div class="level-buttons">
+              <button type="button" class="level-btn active" data-level="1">Level 1</button>
+              <button type="button" class="level-btn" data-level="2">Level 2</button>
+              <button type="button" class="level-btn" data-level="3">Level 3</button>
+            </div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="playBtn" type="button" class="btn-primary">PLAY</button>
+            <button id="instructionsBtn" type="button" class="btn-secondary">INSTRUCTIONS</button>
+          </div>
+        </div>
+
+        <div id="instructionsPanel" class="menu-panel hidden">
+          <h2>INSTRUCTIONS</h2>
+          <ul class="instructions-list">
+            <li>Move the Eclipse Core with <strong>WASD / Arrow Keys</strong> or your <strong>Mouse</strong>.</li>
+            <li>Collect glowing <strong>energy orbs</strong> to earn points.</li>
+            <li>Choose a starting level (1&ndash;3) from the main menu.</li>
+            <li>Press <strong>P</strong> during gameplay to pause or resume.</li>
+          </ul>
+          <button id="backBtn" type="button" class="btn-secondary">BACK</button>
+        </div>
+
+        <div id="pausePanel" class="menu-panel hidden">
+          <h2>PAUSED</h2>
+          <p>Press <strong>P</strong> or click Resume to continue.</p>
+          <div class="menu-actions">
+            <button id="resumeBtn" type="button" class="btn-primary">RESUME</button>
+            <button id="menuBtn" type="button" class="btn-secondary">MAIN MENU</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

@@ -118,19 +118,81 @@ canvas {
   text-shadow: 0 0 24px rgba(245, 196, 81, 0.35);
 }
 
+.overlay h2 {
+  font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+  letter-spacing: 0.16em;
+  color: var(--accent-cyan);
+}
+
 .overlay p {
   color: var(--text-muted);
   font-size: 0.95rem;
 }
 
-.controls-hint {
-  font-size: 0.85rem;
-  color: var(--text-main);
-  opacity: 0.85;
+.menu-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 480px;
+  width: 100%;
 }
 
-button#startBtn {
+.hidden {
+  display: none;
+}
+
+.level-select {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.section-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+}
+
+.level-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.level-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border-glow);
+  background: rgba(12, 18, 36, 0.9);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.level-btn:hover {
+  border-color: var(--accent-cyan);
+}
+
+.level-btn.active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
+
+.menu-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
   margin-top: 6px;
+}
+
+.btn-primary {
   padding: 12px 30px;
   border: none;
   border-radius: 999px;
@@ -144,11 +206,49 @@ button#startBtn {
   box-shadow: 0 6px 20px rgba(245, 196, 81, 0.35);
 }
 
-button#startBtn:hover {
+.btn-primary:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 26px rgba(245, 196, 81, 0.5);
 }
 
-button#startBtn:active {
+.btn-primary:active {
   transform: translateY(0);
+}
+
+.btn-secondary {
+  padding: 11px 24px;
+  border: 1px solid var(--border-glow);
+  border-radius: 999px;
+  background: rgba(12, 18, 36, 0.85);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  transform: translateY(-1px);
+}
+
+.instructions-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  background: rgba(12, 18, 36, 0.75);
+  border: 1px solid var(--border-glow);
+  border-radius: 10px;
+  padding: 16px 20px;
+  width: 100%;
+}
+
+.instructions-list strong {
+  color: var(--accent-gold);
 }
