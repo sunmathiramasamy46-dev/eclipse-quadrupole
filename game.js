@@ -25,6 +25,13 @@ const victoryEnergy = document.getElementById("victoryEnergy");
 const nextLevelBtn = document.getElementById("nextLevelBtn");
 const replayBtn = document.getElementById("replayBtn");
 const victoryMenuBtn = document.getElementById("victoryMenuBtn");
+const gameOverPanel = document.getElementById("gameOverPanel");
+const gameOverSubtitle = document.getElementById("gameOverSubtitle");
+const gameOverLevel = document.getElementById("gameOverLevel");
+const gameOverScore = document.getElementById("gameOverScore");
+const gameOverTarget = document.getElementById("gameOverTarget");
+const retryBtn = document.getElementById("retryBtn");
+const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
 const playBtn = document.getElementById("playBtn");
 const instructionsBtn = document.getElementById("instructionsBtn");
 const backBtn = document.getElementById("backBtn");
@@ -190,21 +197,16 @@ function updateCrystalPayload(dt) {
 
   const absOffset = Math.abs(crystalPayload.offset);
   if (absOffset >= 1.02) {
-    // Crystal slipped off the beam - reset with a brief flash
+    // Crystal slipped off the beam -> Game Over
     crystalPayload.status = "SHATTERED";
-    crystalPayload.flashTimer = 1.0;
-    crystalPayload.offset = 0;
-    crystalPayload.vel = 0;
-    crystalPayload.integrity = 100;
+    crystalPayload.integrity = 0;
+    triggerGameOver("The crystal slipped off the tilting beam!");
   } else if (absOffset > 0.68) {
     crystalPayload.status = "WARNING";
     crystalPayload.integrity = Math.max(0, crystalPayload.integrity - dt * 28);
     if (crystalPayload.integrity <= 0) {
       crystalPayload.status = "SHATTERED";
-      crystalPayload.flashTimer = 1.0;
-      crystalPayload.offset = 0;
-      crystalPayload.vel = 0;
-      crystalPayload.integrity = 100;
+      triggerGameOver("Crystal stability dropped to 0%!");
     }
   } else {
     crystalPayload.status = "STABLE";
@@ -514,12 +516,24 @@ function showPanel(panel) {
   instructionsPanel.classList.add("hidden");
   pausePanel.classList.add("hidden");
   victoryPanel.classList.add("hidden");
+  gameOverPanel.classList.add("hidden");
   if (panel) {
     panel.classList.remove("hidden");
     overlay.classList.add("visible");
   } else {
     overlay.classList.remove("visible");
   }
+}
+
+function triggerGameOver(reason) {
+  state.mode = "gameover";
+  const cfg = getCurrentLevelConfig();
+  gameOverSubtitle.textContent = `${reason} (Level ${state.phase}: ${cfg.name})`;
+  gameOverLevel.textContent = String(state.phase);
+  gameOverScore.textContent = String(state.score);
+  gameOverTarget.textContent = String(cfg.targetScore);
+  showPanel(gameOverPanel);
+  updateTutorialCard();
 }
 
 function triggerVictory() {
@@ -1378,6 +1392,8 @@ nextLevelBtn.addEventListener("click", () => {
 
 replayBtn.addEventListener("click", startGame);
 victoryMenuBtn.addEventListener("click", showMainMenu);
+retryBtn.addEventListener("click", startGame);
+gameOverMenuBtn.addEventListener("click", showMainMenu);
 
 umbraSlider.addEventListener("input", () => {
   const next = Number(umbraSlider.value) / 100;
