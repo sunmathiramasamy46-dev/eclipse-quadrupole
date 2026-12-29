@@ -33,6 +33,16 @@ const quadResetBtn = document.getElementById("quadResetBtn");
 const WIDTH = 960;
 const HEIGHT = 540;
 
+// Exactly two playable levels
+const LEVELS = {
+  1: { name: "Orbital Calm", targetScore: 100, ionCount: 6, ionSpeed: 0.09, swayAmp: 0.045, swayFreq: 0.9, tubeSpeed: 0.36 },
+  2: { name: "Solar Surge", targetScore: 150, ionCount: 10, ionSpeed: 0.14, swayAmp: 0.085, swayFreq: 1.35, tubeSpeed: 0.42 },
+};
+
+function getCurrentLevelConfig() {
+  return LEVELS[state.phase] || LEVELS[1];
+}
+
 // Game state
 const state = {
   mode: "menu", // "menu" | "instructions" | "playing" | "paused"
@@ -127,9 +137,10 @@ function updateCrystalPayload(dt) {
   }
 
   // Dynamic beam tilt: responds to player position along the tube + Penumbra fine trim
+  const cfg = getCurrentLevelConfig();
   const playerTilt = (player.tubeT - 0.5) * 0.65;
   const trimTilt = quadrupole.penumbra * 0.28;
-  const sway = Math.sin(state.time * (0.85 + state.phase * 0.15)) * (0.04 + state.phase * 0.015);
+  const sway = Math.sin(state.time * cfg.swayFreq) * cfg.swayAmp;
   const targetAngle = Math.max(-0.48, Math.min(0.48, playerTilt + trimTilt + sway));
 
   // Spring-damped rotational physics for responsive beam feel
@@ -265,10 +276,11 @@ const orb = {
 let ions = [];
 
 function spawnIonsForLevel(level) {
-  const count = 5 + level * 2;
+  const cfg = LEVELS[level] || LEVELS[1];
+  const count = cfg.ionCount;
   ions = Array.from({ length: count }, (_, i) => {
     const polarity = i % 2 === 0 ? 1 : -1;
-    const baseSpeed = 0.08 + level * 0.025 + Math.random() * 0.04;
+    const baseSpeed = cfg.ionSpeed + Math.random() * 0.04;
     return {
       t: i / count,
       speed: polarity === 1 ? baseSpeed : -baseSpeed * 0.85,
@@ -369,8 +381,9 @@ function startGame() {
   state.score = 0;
   state.phase = state.selectedLevel;
   state.energy = state.maxEnergy;
+  const cfg = getCurrentLevelConfig();
   player.tubeT = 0.5;
-  player.tubeSpeed = 0.32 + state.selectedLevel * 0.06;
+  player.tubeSpeed = cfg.tubeSpeed;
   const startPt = getIonTubePoint(player.tubeT);
   player.x = startPt.x;
   player.y = startPt.y;
@@ -412,8 +425,8 @@ function updateHUD() {
   stabilityFillEl.classList.toggle("low", stabPct <= 35);
   stabilityValueEl.textContent = `${stabPct}%`;
 
-  // Level Progress (target score = phase * 100)
-  const targetScore = state.phase * 100;
+  // Level Progress (based on current level config targetScore)
+  const targetScore = getCurrentLevelConfig().targetScore;
   const progPct = Math.min(100, Math.round((state.score / targetScore) * 100));
   progressFillEl.style.width = `${progPct}%`;
   progressValueEl.textContent = `${progPct}%`;
