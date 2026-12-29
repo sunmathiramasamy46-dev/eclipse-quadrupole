@@ -74,6 +74,66 @@ const orb = {
   radius: 9,
 };
 
+// Drifting ions moving through the winding tube
+let ions = [];
+
+function spawnIonsForLevel(level) {
+  const count = 5 + level * 2;
+  ions = Array.from({ length: count }, (_, i) => {
+    const polarity = i % 2 === 0 ? 1 : -1;
+    const baseSpeed = 0.08 + level * 0.025 + Math.random() * 0.04;
+    return {
+      t: i / count,
+      speed: polarity === 1 ? baseSpeed : -baseSpeed * 0.85,
+      polarity,
+      radius: 7 + (i % 3),
+      wobble: (Math.random() - 0.5) * 6,
+      phase: Math.random() * Math.PI * 2,
+    };
+  });
+}
+
+function updateIons(dt) {
+  for (const ion of ions) {
+    ion.t += ion.speed * dt;
+    if (ion.t > 1) ion.t -= 1;
+    if (ion.t < 0) ion.t += 1;
+  }
+}
+
+function drawIons() {
+  for (const ion of ions) {
+    const pt = getIonTubePoint(ion.t);
+    const sway = Math.sin(state.time * 3.5 + ion.phase) * 4 + ion.wobble * 0.5;
+    const x = pt.x;
+    const y = pt.y + sway;
+    const color = ion.polarity === 1 ? "#38bdf8" : "#c084fc";
+    const core = ion.polarity === 1 ? "#e0f2fe" : "#f3e8ff";
+
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, ion.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(x, y, ion.radius * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Polarity sign
+    ctx.fillStyle = "#090d16";
+    ctx.font = "bold 9px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(ion.polarity === 1 ? "+" : "−", x, y + 0.5);
+    ctx.restore();
+  }
+}
+
 function setupCanvas() {
   const dpr = window.devicePixelRatio || 1;
   canvas.width = WIDTH * dpr;
@@ -120,6 +180,7 @@ function startGame() {
   const startPt = getIonTubePoint(player.tubeT);
   player.x = startPt.x;
   player.y = startPt.y;
+  spawnIonsForLevel(state.selectedLevel);
   respawnOrb();
   updateHUD();
   showPanel(null);
@@ -142,6 +203,8 @@ function updateHUD() {
 
 function update(dt) {
   state.time += dt;
+  if (state.mode === "paused") return;
+  updateIons(dt);
   if (state.mode !== "playing") return;
 
   // Keyboard movement along the winding ion tube
@@ -624,6 +687,7 @@ function drawWindingIonTube() {
 function render() {
   drawBackground();
   drawWindingIonTube();
+  drawIons();
   drawObservatoryBalconies();
   drawQuadrupoleField();
   drawOrb();
@@ -685,5 +749,6 @@ menuBtn.addEventListener("click", showMainMenu);
 
 // Initialize
 setupCanvas();
+spawnIonsForLevel(state.selectedLevel);
 window.addEventListener("resize", setupCanvas);
 requestAnimationFrame(loop);
