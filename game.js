@@ -43,6 +43,7 @@ const penumbraSlider = document.getElementById("penumbraSlider");
 const umbraValue = document.getElementById("umbraValue");
 const penumbraValue = document.getElementById("penumbraValue");
 const quadResetBtn = document.getElementById("quadResetBtn");
+const instantRestartBtn = document.getElementById("instantRestartBtn");
 const tutorialCard = document.getElementById("tutorialCard");
 const tutorialCloseBtn = document.getElementById("tutorialCloseBtn");
 const tutStepMove = document.getElementById("tutStepMove");
@@ -642,6 +643,7 @@ function startGame() {
   player.y = startPt.y;
   spawnIonsForLevel(state.selectedLevel);
   spawnSolarPenumbrasForLevel(state.selectedLevel);
+  particles = [];
   resetCrystalPayload();
   tutorial.dismissed = false;
   tutorial.moved = false;
@@ -1424,6 +1426,9 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyP" && (state.mode === "playing" || state.mode === "paused")) {
     togglePause();
   }
+  if (e.code === "KeyR" && (state.mode === "playing" || state.mode === "paused" || state.mode === "gameover" || state.mode === "victory")) {
+    startGame();
+  }
 });
 
 window.addEventListener("keyup", (e) => {
@@ -1512,6 +1517,10 @@ quadResetBtn.addEventListener("click", () => {
   quadrupole.umbra = 0.5;
   quadrupole.penumbra = 0;
   syncQuadrupoleUI();
+});
+
+instantRestartBtn.addEventListener("click", () => {
+  startGame();
 });
 
 // Initialize
