@@ -63,8 +63,8 @@ const HEIGHT = 540;
 
 // Exactly two playable levels
 const LEVELS = {
-  1: { name: "Orbital Calm", targetScore: 100, ionCount: 6, ionSpeed: 0.09, swayAmp: 0.045, swayFreq: 0.9, tubeSpeed: 0.36 },
-  2: { name: "Solar Surge", targetScore: 150, ionCount: 10, ionSpeed: 0.14, swayAmp: 0.085, swayFreq: 1.35, tubeSpeed: 0.42 },
+  1: { name: "Orbital Calm", targetScore: 100, ionCount: 6, ionSpeed: 0.09, swayAmp: 0.045, swayFreq: 0.9, tubeSpeed: 0.36, startEnergy: 100, energyRecharge: 10, energyCostMult: 1 },
+  2: { name: "Solar Surge", targetScore: 150, ionCount: 12, ionSpeed: 0.19, swayAmp: 0.105, swayFreq: 1.55, tubeSpeed: 0.44, startEnergy: 80, energyRecharge: 6.5, energyCostMult: 1.45 },
 };
 
 function getCurrentLevelConfig() {
@@ -521,8 +521,8 @@ function startGame() {
   state.mode = "playing";
   state.score = 0;
   state.phase = state.selectedLevel;
-  state.energy = state.maxEnergy;
   const cfg = getCurrentLevelConfig();
+  state.energy = cfg.startEnergy;
   player.tubeT = 0.5;
   player.tubeSpeed = cfg.tubeSpeed;
   const startPt = getIonTubePoint(player.tubeT);
@@ -620,30 +620,32 @@ function update(dt) {
     }
   }
 
-  // Keyboard shortcuts for Umbra (Z/X) and Penumbra (Q/E) — consume energy
+  // Keyboard shortcuts for Umbra (Z/X) and Penumbra (Q/E) — consume energy scaled by level
+  const cfg = getCurrentLevelConfig();
+  const keyCost = dt * 26 * cfg.energyCostMult;
   let usedEnergy = false;
-  if (keys.has("KeyZ") && consumeEnergy(dt * 26)) {
+  if (keys.has("KeyZ") && consumeEnergy(keyCost)) {
     quadrupole.umbra = Math.max(0, quadrupole.umbra - dt * 0.6);
     syncQuadrupoleUI();
     tutorial.usedUmbra = true;
     updateTutorialCard();
     usedEnergy = true;
   }
-  if (keys.has("KeyX") && consumeEnergy(dt * 26)) {
+  if (keys.has("KeyX") && consumeEnergy(keyCost)) {
     quadrupole.umbra = Math.min(1, quadrupole.umbra + dt * 0.6);
     syncQuadrupoleUI();
     tutorial.usedUmbra = true;
     updateTutorialCard();
     usedEnergy = true;
   }
-  if (keys.has("KeyQ") && consumeEnergy(dt * 26)) {
+  if (keys.has("KeyQ") && consumeEnergy(keyCost)) {
     quadrupole.penumbra = Math.max(-1, quadrupole.penumbra - dt * 0.8);
     syncQuadrupoleUI();
     tutorial.usedPenumbra = true;
     updateTutorialCard();
     usedEnergy = true;
   }
-  if (keys.has("KeyE") && consumeEnergy(dt * 26)) {
+  if (keys.has("KeyE") && consumeEnergy(keyCost)) {
     quadrupole.penumbra = Math.min(1, quadrupole.penumbra + dt * 0.8);
     syncQuadrupoleUI();
     tutorial.usedPenumbra = true;
@@ -653,7 +655,7 @@ function update(dt) {
 
   // Recharge quadrupole energy slowly when not actively adjusting
   if (!usedEnergy && state.energy < state.maxEnergy) {
-    state.energy = Math.min(state.maxEnergy, state.energy + dt * 10);
+    state.energy = Math.min(state.maxEnergy, state.energy + dt * cfg.energyRecharge);
     updateHUD();
   }
 
