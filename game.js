@@ -5,6 +5,8 @@ const ctx = canvas.getContext("2d");
 
 const scoreEl = document.getElementById("score");
 const phaseEl = document.getElementById("phase");
+const energyFillEl = document.getElementById("energyFill");
+const energyValueEl = document.getElementById("energyValue");
 const overlay = document.getElementById("overlay");
 const menuPanel = document.getElementById("menuPanel");
 const instructionsPanel = document.getElementById("instructionsPanel");
@@ -31,6 +33,8 @@ const state = {
   score: 0,
   phase: 1,
   selectedLevel: 1,
+  energy: 100, // Limited energy for quadrupole adjustment (0..100)
+  maxEnergy: 100,
   time: 0,
   lastFrameTime: 0,
 };
@@ -358,6 +362,7 @@ function startGame() {
   state.mode = "playing";
   state.score = 0;
   state.phase = state.selectedLevel;
+  state.energy = state.maxEnergy;
   player.tubeT = 0.5;
   player.tubeSpeed = 0.32 + state.selectedLevel * 0.06;
   const startPt = getIonTubePoint(player.tubeT);
@@ -383,6 +388,17 @@ function togglePause() {
 function updateHUD() {
   scoreEl.textContent = String(state.score);
   phaseEl.textContent = String(state.phase);
+  const pct = Math.max(0, Math.min(100, Math.round(state.energy)));
+  energyFillEl.style.width = `${pct}%`;
+  energyFillEl.classList.toggle("low", pct <= 25);
+  energyValueEl.textContent = `${pct}%`;
+}
+
+function consumeEnergy(amount) {
+  if (state.energy <= 0) return false;
+  state.energy = Math.max(0, state.energy - amount);
+  updateHUD();
+  return true;
 }
 
 function update(dt) {
@@ -406,22 +422,33 @@ function update(dt) {
     player.tubeT = Math.max(0.01, Math.min(0.99, player.tubeT + moveDir * player.tubeSpeed * boost * dt));
   }
 
-  // Keyboard shortcuts for Umbra (Z/X) and Penumbra (Q/E)
-  if (keys.has("KeyZ")) {
+  // Keyboard shortcuts for Umbra (Z/X) and Penumbra (Q/E) — consume energy
+  let usedEnergy = false;
+  if (keys.has("KeyZ") && consumeEnergy(dt * 26)) {
     quadrupole.umbra = Math.max(0, quadrupole.umbra - dt * 0.6);
     syncQuadrupoleUI();
+    usedEnergy = true;
   }
-  if (keys.has("KeyX")) {
+  if (keys.has("KeyX") && consumeEnergy(dt * 26)) {
     quadrupole.umbra = Math.min(1, quadrupole.umbra + dt * 0.6);
     syncQuadrupoleUI();
+    usedEnergy = true;
   }
-  if (keys.has("KeyQ")) {
+  if (keys.has("KeyQ") && consumeEnergy(dt * 26)) {
     quadrupole.penumbra = Math.max(-1, quadrupole.penumbra - dt * 0.8);
     syncQuadrupoleUI();
+    usedEnergy = true;
   }
-  if (keys.has("KeyE")) {
+  if (keys.has("KeyE") && consumeEnergy(dt * 26)) {
     quadrupole.penumbra = Math.min(1, quadrupole.penumbra + dt * 0.8);
     syncQuadrupoleUI();
+    usedEnergy = true;
+  }
+
+  // Recharge quadrupole energy slowly when not actively adjusting
+  if (!usedEnergy && state.energy < state.maxEnergy) {
+    state.energy = Math.min(state.maxEnergy, state.energy + dt * 10);
+    updateHUD();
   }
 
   // Snap player position onto the winding ion tube curve
@@ -433,6 +460,7 @@ function update(dt) {
   const distToOrb = Math.hypot(player.x - orb.x, player.y - orb.y);
   if (distToOrb < player.radius + orb.radius) {
     state.score += 10;
+    state.energy = Math.min(state.maxEnergy, state.energy + 20);
     updateHUD();
     respawnOrb();
   }
@@ -971,13 +999,25 @@ resumeBtn.addEventListener("click", togglePause);
 menuBtn.addEventListener("click", showMainMenu);
 
 umbraSlider.addEventListener("input", () => {
-  quadrupole.umbra = Number(umbraSlider.value) / 100;
+  const next = Number(umbraSlider.value) / 100;
+  const cost = Math.abs(next - quadrupole.umbra) * 30;
+  if (state.mode === "playing" && !consumeEnergy(cost)) {
+    syncQuadrupoleUI();
+    return;
+  }
+  quadrupole.umbra = next;
   umbraValue.textContent = `${umbraSlider.value}%`;
 });
 
 penumbraSlider.addEventListener("input", () => {
   const val = Number(penumbraSlider.value);
-  quadrupole.penumbra = val / 100;
+  const next = val / 100;
+  const cost = Math.abs(next - quadrupole.penumbra) * 18;
+  if (state.mode === "playing" && !consumeEnergy(cost)) {
+    syncQuadrupoleUI();
+    return;
+  }
+  quadrupole.penumbra = next;
   penumbraValue.textContent = `${val > 0 ? "+" : ""}${val}%`;
 });
 

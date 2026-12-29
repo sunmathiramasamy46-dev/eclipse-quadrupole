@@ -71,6 +71,33 @@ body {
   color: var(--accent-gold);
 }
 
+.energy-track {
+  width: 90px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid var(--border-glow);
+  overflow: hidden;
+  align-self: center;
+}
+
+.energy-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-gold));
+  transition: width 0.08s linear, background 0.2s ease;
+}
+
+.energy-fill.low {
+  background: linear-gradient(90deg, #fb7185, #f97316);
+}
+
+.energy-text {
+  font-size: 0.95rem;
+  min-width: 40px;
+  text-align: right;
+}
+
 .canvas-container {
   position: relative;
   width: 100%;
