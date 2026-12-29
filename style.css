@@ -252,3 +252,68 @@ canvas {
 .instructions-list strong {
   color: var(--accent-gold);
 }
+
+.quadrupole-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 18px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  flex-wrap: wrap;
+}
+
+.quad-control {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quad-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--text-main);
+}
+
+.quad-label-row .sub {
+  color: var(--text-muted);
+  margin-left: 4px;
+  font-size: 0.65rem;
+}
+
+.quad-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.quadrupole-bar input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-cyan);
+  cursor: pointer;
+}
+
+.btn-reset {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border-glow);
+  background: rgba(15, 23, 42, 0.9);
+  color: var(--text-main);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-reset:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}

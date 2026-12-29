@@ -15,6 +15,11 @@ const backBtn = document.getElementById("backBtn");
 const resumeBtn = document.getElementById("resumeBtn");
 const menuBtn = document.getElementById("menuBtn");
 const levelButtons = document.querySelectorAll(".level-btn");
+const umbraSlider = document.getElementById("umbraSlider");
+const penumbraSlider = document.getElementById("penumbraSlider");
+const umbraValue = document.getElementById("umbraValue");
+const penumbraValue = document.getElementById("penumbraValue");
+const quadResetBtn = document.getElementById("quadResetBtn");
 
 // Logical game resolution
 const WIDTH = 960;
@@ -59,7 +64,22 @@ const player = {
   speed: 280,
 };
 
-// Quadrupole field nodes (placeholder anchors for future phases)
+// Quadrupole mechanism state (Umbra = focus, Penumbra = direction bias)
+const quadrupole = {
+  umbra: 0.5,    // 0 (diffuse) .. 1 (tightly focused)
+  penumbra: 0.0, // -1 (reverse) .. +1 (forward)
+};
+
+function syncQuadrupoleUI() {
+  const uPct = Math.round(quadrupole.umbra * 100);
+  const pPct = Math.round(quadrupole.penumbra * 100);
+  umbraSlider.value = String(uPct);
+  penumbraSlider.value = String(pPct);
+  umbraValue.textContent = `${uPct}%`;
+  penumbraValue.textContent = `${pPct > 0 ? "+" : ""}${pPct}%`;
+}
+
+// Quadrupole field nodes
 const poles = [
   { x: WIDTH * 0.28, y: HEIGHT * 0.3, polarity: 1, color: "#38bdf8" },
   { x: WIDTH * 0.72, y: HEIGHT * 0.3, polarity: -1, color: "#a78bfa" },
@@ -94,17 +114,23 @@ function spawnIonsForLevel(level) {
 }
 
 function updateIons(dt) {
+  // Penumbra shifts ion direction/speed; Umbra dampens drift into a focused beam
+  const directionBias = quadrupole.penumbra * 0.22;
+  const focusScale = 1 - quadrupole.umbra * 0.45;
   for (const ion of ions) {
-    ion.t += ion.speed * dt;
+    const velocity = ion.speed * focusScale + directionBias;
+    ion.t += velocity * dt;
     if (ion.t > 1) ion.t -= 1;
     if (ion.t < 0) ion.t += 1;
   }
 }
 
 function drawIons() {
+  // Higher Umbra tightens ion wobble toward the center of the winding tube
+  const spread = 1 - quadrupole.umbra * 0.85;
   for (const ion of ions) {
     const pt = getIonTubePoint(ion.t);
-    const sway = Math.sin(state.time * 3.5 + ion.phase) * 4 + ion.wobble * 0.5;
+    const sway = (Math.sin(state.time * 3.5 + ion.phase) * 5 + ion.wobble * 0.8) * spread;
     const x = pt.x;
     const y = pt.y + sway;
     const color = ion.polarity === 1 ? "#38bdf8" : "#c084fc";
@@ -219,6 +245,24 @@ function update(dt) {
   const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1.5 : 1;
   if (moveDir !== 0) {
     player.tubeT = Math.max(0.01, Math.min(0.99, player.tubeT + moveDir * player.tubeSpeed * boost * dt));
+  }
+
+  // Keyboard shortcuts for Umbra (Z/X) and Penumbra (Q/E)
+  if (keys.has("KeyZ")) {
+    quadrupole.umbra = Math.max(0, quadrupole.umbra - dt * 0.6);
+    syncQuadrupoleUI();
+  }
+  if (keys.has("KeyX")) {
+    quadrupole.umbra = Math.min(1, quadrupole.umbra + dt * 0.6);
+    syncQuadrupoleUI();
+  }
+  if (keys.has("KeyQ")) {
+    quadrupole.penumbra = Math.max(-1, quadrupole.penumbra - dt * 0.8);
+    syncQuadrupoleUI();
+  }
+  if (keys.has("KeyE")) {
+    quadrupole.penumbra = Math.min(1, quadrupole.penumbra + dt * 0.8);
+    syncQuadrupoleUI();
   }
 
   // Snap player position onto the winding ion tube curve
@@ -448,8 +492,9 @@ function drawObservatory() {
 
 function drawQuadrupoleField() {
   ctx.save();
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
-  ctx.lineWidth = 1;
+  // Field frame lines between the 4 poles
+  ctx.strokeStyle = `rgba(148, 163, 184, ${(0.1 + quadrupole.umbra * 0.2).toFixed(2)})`;
+  ctx.lineWidth = 1 + quadrupole.umbra * 0.8;
   ctx.beginPath();
   ctx.moveTo(poles[0].x, poles[0].y);
   ctx.lineTo(poles[1].x, poles[1].y);
@@ -458,12 +503,30 @@ function drawQuadrupoleField() {
   ctx.closePath();
   ctx.stroke();
 
+  // Central Umbra-Penumbra eclipse aperture
+  const cx = WIDTH / 2;
+  const cy = HEIGHT / 2;
+  const apertureRadius = 90 - quadrupole.umbra * 42;
+  ctx.beginPath();
+  ctx.arc(cx, cy, apertureRadius, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(245, 196, 81, ${(0.22 + quadrupole.umbra * 0.45).toFixed(2)})`;
+  ctx.lineWidth = 1.5 + quadrupole.umbra * 1.5;
+  ctx.stroke();
+
+  // Penumbra directional shift indicator arc
+  const shiftAngle = quadrupole.penumbra * Math.PI * 0.6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, apertureRadius + 14, -0.4 + shiftAngle, 0.4 + shiftAngle);
+  ctx.strokeStyle = quadrupole.penumbra >= 0 ? "#38bdf8" : "#c084fc";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
   for (const p of poles) {
-    const pulse = 1 + 0.15 * Math.sin(state.time * 3 + p.x);
+    const pulse = 1 + (0.12 + quadrupole.umbra * 0.12) * Math.sin(state.time * 3 + p.x);
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 18 * pulse, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, (16 + quadrupole.umbra * 8) * pulse, 0, Math.PI * 2);
     ctx.strokeStyle = p.color;
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.25 + quadrupole.umbra * 0.35;
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -747,8 +810,26 @@ backBtn.addEventListener("click", showMainMenu);
 resumeBtn.addEventListener("click", togglePause);
 menuBtn.addEventListener("click", showMainMenu);
 
+umbraSlider.addEventListener("input", () => {
+  quadrupole.umbra = Number(umbraSlider.value) / 100;
+  umbraValue.textContent = `${umbraSlider.value}%`;
+});
+
+penumbraSlider.addEventListener("input", () => {
+  const val = Number(penumbraSlider.value);
+  quadrupole.penumbra = val / 100;
+  penumbraValue.textContent = `${val > 0 ? "+" : ""}${val}%`;
+});
+
+quadResetBtn.addEventListener("click", () => {
+  quadrupole.umbra = 0.5;
+  quadrupole.penumbra = 0;
+  syncQuadrupoleUI();
+});
+
 // Initialize
 setupCanvas();
+syncQuadrupoleUI();
 spawnIonsForLevel(state.selectedLevel);
 window.addEventListener("resize", setupCanvas);
 requestAnimationFrame(loop);

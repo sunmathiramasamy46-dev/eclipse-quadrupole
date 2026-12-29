@@ -66,6 +66,26 @@
         </div>
       </div>
     </div>
+
+    <section class="quadrupole-bar" aria-label="Umbra-Penumbra Quadrupole Controls">
+      <div class="quad-control">
+        <div class="quad-label-row">
+          <label for="umbraSlider">UMBRA <span class="sub">FOCUS</span></label>
+          <span id="umbraValue" class="quad-value">50%</span>
+        </div>
+        <input id="umbraSlider" type="range" min="0" max="100" value="50" />
+      </div>
+
+      <div class="quad-control">
+        <div class="quad-label-row">
+          <label for="penumbraSlider">PENUMBRA <span class="sub">DIRECTION</span></label>
+          <span id="penumbraValue" class="quad-value">0%</span>
+        </div>
+        <input id="penumbraSlider" type="range" min="-100" max="100" value="0" />
+      </div>
+
+      <button id="quadResetBtn" type="button" class="btn-reset">RESET</button>
+    </section>
   </div>
 
   <script src="game.js"></script>
