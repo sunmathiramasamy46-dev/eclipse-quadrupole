@@ -46,6 +46,18 @@
     <div class="canvas-container">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
 
+      <aside id="tutorialCard" class="tutorial-card hidden" aria-label="Level 1 Tutorial">
+        <div class="tutorial-header">
+          <span>ALIGNMENT TUTORIAL</span>
+          <button id="tutorialCloseBtn" type="button" class="tutorial-close" aria-label="Dismiss tutorial">&times;</button>
+        </div>
+        <ol class="tutorial-steps">
+          <li id="tutStepMove"><strong>1. Tube Move</strong> (<code>A / D</code>): Shift the core to counter-tilt the beam.</li>
+          <li id="tutStepUmbra"><strong>2. Umbra Focus</strong> (<code>Z / X</code>): Tighten ion focus &amp; stabilize the crystal.</li>
+          <li id="tutStepPenumbra"><strong>3. Penumbra Trim</strong> (<code>Q / E</code>): Bias ion direction &amp; fine-tune tilt.</li>
+        </ol>
+      </aside>
+
       <div id="overlay" class="overlay visible">
         <div id="menuPanel" class="menu-panel">
           <h1 id="overlayTitle">ECLIPSE QUADRUPOLE</h1>

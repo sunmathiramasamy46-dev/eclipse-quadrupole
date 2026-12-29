@@ -365,3 +365,68 @@ canvas {
   border-color: var(--accent-gold);
   color: var(--accent-gold);
 }
+
+.tutorial-card {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 265px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(6, 11, 27, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 4;
+  text-align: left;
+}
+
+.tutorial-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent-gold);
+}
+
+.tutorial-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tutorial-close:hover {
+  color: var(--text-main);
+}
+
+.tutorial-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.tutorial-steps strong {
+  color: var(--text-main);
+}
+
+.tutorial-steps code {
+  color: var(--accent-cyan);
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.tutorial-steps li.done {
+  color: #86efac;
+  text-decoration: line-through;
+  opacity: 0.85;
+}

@@ -28,6 +28,26 @@ const penumbraSlider = document.getElementById("penumbraSlider");
 const umbraValue = document.getElementById("umbraValue");
 const penumbraValue = document.getElementById("penumbraValue");
 const quadResetBtn = document.getElementById("quadResetBtn");
+const tutorialCard = document.getElementById("tutorialCard");
+const tutorialCloseBtn = document.getElementById("tutorialCloseBtn");
+const tutStepMove = document.getElementById("tutStepMove");
+const tutStepUmbra = document.getElementById("tutStepUmbra");
+const tutStepPenumbra = document.getElementById("tutStepPenumbra");
+
+const tutorial = {
+  dismissed: false,
+  moved: false,
+  usedUmbra: false,
+  usedPenumbra: false,
+};
+
+function updateTutorialCard() {
+  const show = state.mode === "playing" && state.phase === 1 && !tutorial.dismissed;
+  tutorialCard.classList.toggle("hidden", !show);
+  tutStepMove.classList.toggle("done", tutorial.moved);
+  tutStepUmbra.classList.toggle("done", tutorial.usedUmbra);
+  tutStepPenumbra.classList.toggle("done", tutorial.usedPenumbra);
+}
 
 // Logical game resolution
 const WIDTH = 960;
@@ -389,9 +409,14 @@ function startGame() {
   player.y = startPt.y;
   spawnIonsForLevel(state.selectedLevel);
   resetCrystalPayload();
+  tutorial.dismissed = false;
+  tutorial.moved = false;
+  tutorial.usedUmbra = false;
+  tutorial.usedPenumbra = false;
   respawnOrb();
   updateHUD();
   showPanel(null);
+  updateTutorialCard();
 }
 
 function togglePause() {
@@ -459,6 +484,10 @@ function update(dt) {
   const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1.5 : 1;
   if (moveDir !== 0) {
     player.tubeT = Math.max(0.01, Math.min(0.99, player.tubeT + moveDir * player.tubeSpeed * boost * dt));
+    if (!tutorial.moved) {
+      tutorial.moved = true;
+      updateTutorialCard();
+    }
   }
 
   // Keyboard shortcuts for Umbra (Z/X) and Penumbra (Q/E) — consume energy
@@ -466,21 +495,29 @@ function update(dt) {
   if (keys.has("KeyZ") && consumeEnergy(dt * 26)) {
     quadrupole.umbra = Math.max(0, quadrupole.umbra - dt * 0.6);
     syncQuadrupoleUI();
+    tutorial.usedUmbra = true;
+    updateTutorialCard();
     usedEnergy = true;
   }
   if (keys.has("KeyX") && consumeEnergy(dt * 26)) {
     quadrupole.umbra = Math.min(1, quadrupole.umbra + dt * 0.6);
     syncQuadrupoleUI();
+    tutorial.usedUmbra = true;
+    updateTutorialCard();
     usedEnergy = true;
   }
   if (keys.has("KeyQ") && consumeEnergy(dt * 26)) {
     quadrupole.penumbra = Math.max(-1, quadrupole.penumbra - dt * 0.8);
     syncQuadrupoleUI();
+    tutorial.usedPenumbra = true;
+    updateTutorialCard();
     usedEnergy = true;
   }
   if (keys.has("KeyE") && consumeEnergy(dt * 26)) {
     quadrupole.penumbra = Math.min(1, quadrupole.penumbra + dt * 0.8);
     syncQuadrupoleUI();
+    tutorial.usedPenumbra = true;
+    updateTutorialCard();
     usedEnergy = true;
   }
 
@@ -1104,6 +1141,10 @@ umbraSlider.addEventListener("input", () => {
   }
   quadrupole.umbra = next;
   umbraValue.textContent = `${umbraSlider.value}%`;
+  if (state.mode === "playing") {
+    tutorial.usedUmbra = true;
+    updateTutorialCard();
+  }
 });
 
 penumbraSlider.addEventListener("input", () => {
@@ -1116,6 +1157,15 @@ penumbraSlider.addEventListener("input", () => {
   }
   quadrupole.penumbra = next;
   penumbraValue.textContent = `${val > 0 ? "+" : ""}${val}%`;
+  if (state.mode === "playing") {
+    tutorial.usedPenumbra = true;
+    updateTutorialCard();
+  }
+});
+
+tutorialCloseBtn.addEventListener("click", () => {
+  tutorial.dismissed = true;
+  updateTutorialCard();
 });
 
 quadResetBtn.addEventListener("click", () => {
