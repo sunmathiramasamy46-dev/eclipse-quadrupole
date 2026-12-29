@@ -38,12 +38,15 @@ const pointer = {
   y: HEIGHT / 2,
 };
 
-// Background starfield
-const stars = Array.from({ length: 90 }, () => ({
+// Background starfield with color variation
+const starColors = ["#e2e8f0", "#bae6fd", "#fef08a", "#ddd6fe"];
+const stars = Array.from({ length: 130 }, () => ({
   x: Math.random() * WIDTH,
   y: Math.random() * HEIGHT,
-  r: 0.6 + Math.random() * 1.6,
+  r: 0.5 + Math.random() * 1.8,
   twinkleOffset: Math.random() * Math.PI * 2,
+  twinkleSpeed: 1.2 + Math.random() * 2.2,
+  color: starColors[Math.floor(Math.random() * starColors.length)],
 }));
 
 // Player entity
@@ -169,32 +172,214 @@ function update(dt) {
 }
 
 function drawBackground() {
-  ctx.fillStyle = "#03050a";
+  // Deep space sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  sky.addColorStop(0, "#02040a");
+  sky.addColorStop(0.6, "#060b1b");
+  sky.addColorStop(1, "#0b132b");
+  ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Subtle radial eclipse glow
-  const glow = ctx.createRadialGradient(
-    WIDTH / 2,
-    HEIGHT / 2,
-    10,
-    WIDTH / 2,
-    HEIGHT / 2,
-    300
-  );
-  glow.addColorStop(0, "rgba(245, 196, 81, 0.14)");
-  glow.addColorStop(0.5, "rgba(56, 189, 248, 0.05)");
-  glow.addColorStop(1, "rgba(3, 5, 10, 0)");
-  ctx.fillStyle = glow;
+  // Distant nebula clouds
+  const neb1 = ctx.createRadialGradient(WIDTH * 0.2, HEIGHT * 0.25, 20, WIDTH * 0.2, HEIGHT * 0.25, 280);
+  neb1.addColorStop(0, "rgba(56, 189, 248, 0.14)");
+  neb1.addColorStop(0.55, "rgba(167, 139, 250, 0.06)");
+  neb1.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = neb1;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Stars
+  const neb2 = ctx.createRadialGradient(WIDTH * 0.8, HEIGHT * 0.22, 10, WIDTH * 0.8, HEIGHT * 0.22, 240);
+  neb2.addColorStop(0, "rgba(245, 196, 81, 0.13)");
+  neb2.addColorStop(0.6, "rgba(249, 115, 22, 0.05)");
+  neb2.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = neb2;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Twinkling stars
   for (const s of stars) {
-    const alpha = 0.35 + 0.45 * Math.sin(state.time * 2 + s.twinkleOffset);
-    ctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
+    const alpha = 0.3 + 0.55 * Math.sin(state.time * s.twinkleSpeed + s.twinkleOffset);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.15, alpha);
+    ctx.fillStyle = s.color;
     ctx.beginPath();
     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
+
+  drawPlanets();
+  drawObservatory();
+}
+
+function drawPlanets() {
+  // Glowing ringed gas giant (upper-left)
+  const gx = 155;
+  const gy = 115;
+  const gr = 42;
+
+  ctx.save();
+  const halo = ctx.createRadialGradient(gx, gy, gr * 0.7, gx, gy, gr * 2.1);
+  halo.addColorStop(0, "rgba(56, 189, 248, 0.35)");
+  halo.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(gx, gy, gr * 2.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Back ring half
+  ctx.translate(gx, gy);
+  ctx.rotate(-0.28);
+  ctx.strokeStyle = "rgba(186, 230, 253, 0.45)";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, gr * 1.95, gr * 0.48, 0, Math.PI, Math.PI * 2);
+  ctx.stroke();
+
+  // Planet body
+  const body = ctx.createRadialGradient(-12, -12, 6, 0, 0, gr);
+  body.addColorStop(0, "#7dd3fc");
+  body.addColorStop(0.55, "#0284c7");
+  body.addColorStop(1, "#0f172a");
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.arc(0, 0, gr, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Front ring half
+  ctx.strokeStyle = "rgba(224, 242, 254, 0.65)";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, gr * 1.95, gr * 0.48, 0, 0, Math.PI);
+  ctx.stroke();
+  ctx.restore();
+
+  // Glowing golden eclipse planet (upper-right)
+  const ex = 815;
+  const ey = 128;
+  const er = 30;
+  ctx.save();
+  const corona = ctx.createRadialGradient(ex, ey, er * 0.85, ex, ey, er * 2.3);
+  corona.addColorStop(0, "rgba(245, 196, 81, 0.55)");
+  corona.addColorStop(0.45, "rgba(249, 115, 22, 0.18)");
+  corona.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = corona;
+  ctx.beginPath();
+  ctx.arc(ex, ey, er * 2.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  const eBody = ctx.createRadialGradient(ex - 8, ey - 8, 4, ex, ey, er);
+  eBody.addColorStop(0, "#fde68a");
+  eBody.addColorStop(0.5, "#d97706");
+  eBody.addColorStop(1, "#1e1b4b");
+  ctx.fillStyle = eBody;
+  ctx.beginPath();
+  ctx.arc(ex, ey, er, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawObservatory() {
+  ctx.save();
+
+  // Curved glass observatory dome ribs
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(WIDTH / 2, HEIGHT + 180, 620, Math.PI * 1.18, Math.PI * 1.82);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(WIDTH / 2, HEIGHT + 250, 560, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.stroke();
+
+  // Vertical dome struts
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+  ctx.lineWidth = 3;
+  for (let i = 1; i <= 5; i++) {
+    const x = (WIDTH / 6) * i;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.quadraticCurveTo(WIDTH / 2, HEIGHT * 0.45, x, HEIGHT);
+    ctx.stroke();
+  }
+
+  // Scientific telescope array (bottom-left silhouette)
+  ctx.fillStyle = "#080e1f";
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+  ctx.lineWidth = 1.5;
+
+  // Dome base
+  ctx.beginPath();
+  ctx.arc(92, HEIGHT - 34, 46, Math.PI, 0);
+  ctx.lineTo(138, HEIGHT);
+  ctx.lineTo(46, HEIGHT);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Telescope tube & dish
+  ctx.save();
+  ctx.translate(92, HEIGHT - 58);
+  ctx.rotate(-0.55 + Math.sin(state.time * 0.5) * 0.06);
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(-6, -42, 12, 42);
+  ctx.strokeStyle = "rgba(245, 196, 81, 0.65)";
+  ctx.strokeRect(-6, -42, 12, 42);
+
+  // Subtle scanning beam
+  const beam = ctx.createLinearGradient(0, -42, 0, -180);
+  beam.addColorStop(0, "rgba(56, 189, 248, 0.25)");
+  beam.addColorStop(1, "rgba(56, 189, 248, 0)");
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(-4, -42);
+  ctx.lineTo(4, -42);
+  ctx.lineTo(26, -180);
+  ctx.lineTo(-26, -180);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Bottom scientific console deck
+  ctx.fillStyle = "rgba(6, 11, 27, 0.86)";
+  ctx.beginPath();
+  ctx.moveTo(0, HEIGHT - 28);
+  ctx.lineTo(WIDTH, HEIGHT - 28);
+  ctx.lineTo(WIDTH, HEIGHT);
+  ctx.lineTo(0, HEIGHT);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, HEIGHT - 28);
+  ctx.lineTo(WIDTH, HEIGHT - 28);
+  ctx.stroke();
+
+  // Holographic telemetry waveform bars
+  for (let i = 0; i < 16; i++) {
+    const barH = 4 + 8 * Math.abs(Math.sin(state.time * 2.5 + i * 0.6));
+    const bx = 660 + i * 11;
+    ctx.fillStyle = i % 3 === 0 ? "rgba(245, 196, 81, 0.7)" : "rgba(56, 189, 248, 0.65)";
+    ctx.fillRect(bx, HEIGHT - 8 - barH, 6, barH);
+  }
+
+  // Mini radar dial (bottom-right)
+  const rx = 890;
+  const ry = HEIGHT - 14;
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+  ctx.beginPath();
+  ctx.arc(rx, ry, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  const sweep = state.time * 2.2;
+  ctx.beginPath();
+  ctx.moveTo(rx, ry);
+  ctx.lineTo(rx + Math.cos(sweep) * 10, ry + Math.sin(sweep) * 10);
+  ctx.strokeStyle = "#f5c451";
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function drawQuadrupoleField() {
