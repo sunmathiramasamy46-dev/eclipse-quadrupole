@@ -644,6 +644,9 @@ function startGame() {
   spawnIonsForLevel(state.selectedLevel);
   spawnSolarPenumbrasForLevel(state.selectedLevel);
   particles = [];
+  quadrupole.umbra = 0.5;
+  quadrupole.penumbra = 0;
+  syncQuadrupoleUI();
   resetCrystalPayload();
   tutorial.dismissed = false;
   tutorial.moved = false;
@@ -1422,6 +1425,9 @@ function loop(timestamp) {
 
 // Event listeners
 window.addEventListener("keydown", (e) => {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+    e.preventDefault();
+  }
   keys.add(e.code);
   if (e.code === "KeyP" && (state.mode === "playing" || state.mode === "paused")) {
     togglePause();
