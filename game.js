@@ -308,6 +308,8 @@ function spawnIonsForLevel(level) {
       radius: 7 + (i % 3),
       wobble: (Math.random() - 0.5) * 6,
       phase: Math.random() * Math.PI * 2,
+      focused: false,
+      focusCooldown: 0,
     };
   });
 }
@@ -321,6 +323,20 @@ function updateIons(dt) {
     ion.t += velocity * dt;
     if (ion.t > 1) ion.t -= 1;
     if (ion.t < 0) ion.t += 1;
+
+    if (ion.focusCooldown > 0) {
+      ion.focusCooldown = Math.max(0, ion.focusCooldown - dt);
+    }
+
+    // Check if the player is actively focusing this ion through the winding tube
+    const distT = Math.min(Math.abs(ion.t - player.tubeT), 1 - Math.abs(ion.t - player.tubeT));
+    const isFocused = state.mode === "playing" && distT < 0.085 && quadrupole.umbra >= 0.55;
+    ion.focused = isFocused;
+    if (isFocused && ion.focusCooldown <= 0) {
+      state.score += 5;
+      ion.focusCooldown = 1.4;
+      updateHUD();
+    }
   }
 }
 
@@ -336,6 +352,21 @@ function drawIons() {
     const core = ion.polarity === 1 ? "#e0f2fe" : "#f3e8ff";
 
     ctx.save();
+    // Focus lock-on ring and tether beam when player focuses the ion
+    if (ion.focused) {
+      ctx.strokeStyle = "rgba(245, 196, 81, 0.7)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(player.x, player.y);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(x, y, ion.radius + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = "#f5c451";
+      ctx.stroke();
+    }
+
     ctx.shadowColor = color;
     ctx.shadowBlur = 16;
     ctx.fillStyle = color;
