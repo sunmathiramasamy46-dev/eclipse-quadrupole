@@ -973,8 +973,66 @@ function drawWindingIonTube() {
   ctx.restore();
 }
 
+function drawLevel1Room() {
+  if (state.phase !== 1) return;
+
+  ctx.save();
+
+  // Subtle calibration grid for a controlled tutorial observation room
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
+  ctx.lineWidth = 1;
+  for (let x = 80; x < WIDTH; x += 80) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, HEIGHT);
+    ctx.stroke();
+  }
+  for (let y = 60; y < HEIGHT - 28; y += 60) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(WIDTH, y);
+    ctx.stroke();
+  }
+
+  // Corner glass framing brackets
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
+  ctx.lineWidth = 2;
+  const bLen = 24;
+  const pad = 16;
+  // Top-left
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + bLen);
+  ctx.lineTo(pad, pad);
+  ctx.lineTo(pad + bLen, pad);
+  // Top-right
+  ctx.moveTo(WIDTH - pad - bLen, pad);
+  ctx.lineTo(WIDTH - pad, pad);
+  ctx.lineTo(WIDTH - pad, pad + bLen);
+  ctx.stroke();
+
+  // Minimal room label
+  ctx.fillStyle = "rgba(186, 230, 253, 0.72)";
+  ctx.font = "600 10px sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("SECTOR 01 · TUTORIAL OBSERVATION ROOM", pad + 10, pad + 14);
+
+  // Subtle in-world tutorial hints during gameplay
+  if (state.mode === "playing") {
+    ctx.textAlign = "center";
+    ctx.font = "600 11px sans-serif";
+    ctx.fillStyle = "rgba(245, 196, 81, 0.72)";
+    ctx.fillText("KEEP CRYSTAL CENTERED", WIDTH / 2, 62);
+
+    ctx.fillStyle = "rgba(125, 211, 252, 0.72)";
+    ctx.fillText("A / D  MOVE ALONG TUBE   ·   Z / X  FOCUS   ·   Q / E  TRIM", WIDTH / 2, HEIGHT - 44);
+  }
+
+  ctx.restore();
+}
+
 function render() {
   drawBackground();
+  drawLevel1Room();
   drawWindingIonTube();
   drawIons();
   drawObservatoryBalconies();
