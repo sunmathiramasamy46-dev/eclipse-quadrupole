@@ -106,6 +106,7 @@ const stars = Array.from({ length: 130 }, () => ({
 const player = {
   tubeT: 0.5,
   tubeSpeed: 0.38,
+  boundaryFlash: 0,
   x: WIDTH / 2,
   y: HEIGHT / 2,
   radius: 13,
@@ -415,6 +416,29 @@ function updateIons(dt) {
       updateHUD();
     }
   }
+
+  // Ion-to-ion collision detection & elastic deflection along the winding tube
+  for (let i = 0; i < ions.length; i++) {
+    for (let j = i + 1; j < ions.length; j++) {
+      const a = ions[i];
+      const b = ions[j];
+      const dtPos = Math.abs(a.t - b.t);
+      const minGap = 0.024;
+      if (dtPos < minGap && dtPos > 0.0001) {
+        const tempSpeed = a.speed;
+        a.speed = b.speed;
+        b.speed = tempSpeed;
+        const push = (minGap - dtPos) * 0.5;
+        if (a.t < b.t) {
+          a.t -= push;
+          b.t += push;
+        } else {
+          a.t += push;
+          b.t -= push;
+        }
+      }
+    }
+  }
 }
 
 function drawIons() {
@@ -611,9 +635,19 @@ function update(dt) {
     moveDir += 1;
   }
 
+  // Tube boundary collision detection
+  if (player.boundaryFlash > 0) {
+    player.boundaryFlash = Math.max(0, player.boundaryFlash - dt * 3);
+  }
   const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1.5 : 1;
   if (moveDir !== 0) {
-    player.tubeT = Math.max(0.01, Math.min(0.99, player.tubeT + moveDir * player.tubeSpeed * boost * dt));
+    const nextT = player.tubeT + moveDir * player.tubeSpeed * boost * dt;
+    if (nextT <= 0.01 || nextT >= 0.99) {
+      player.tubeT = Math.max(0.01, Math.min(0.99, nextT));
+      player.boundaryFlash = 1;
+    } else {
+      player.tubeT = nextT;
+    }
     if (!tutorial.moved) {
       tutorial.moved = true;
       updateTutorialCard();
@@ -948,11 +982,12 @@ function drawOrb() {
 
 function drawPlayer() {
   ctx.save();
-  ctx.shadowColor = "#38bdf8";
-  ctx.shadowBlur = 20;
+  const ringColor = player.boundaryFlash > 0.1 ? "#f97316" : "#38bdf8";
+  ctx.shadowColor = ringColor;
+  ctx.shadowBlur = player.boundaryFlash > 0.1 ? 26 : 20;
 
   // Outer ring
-  ctx.strokeStyle = "#38bdf8";
+  ctx.strokeStyle = ringColor;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
