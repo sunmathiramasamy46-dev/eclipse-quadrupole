@@ -1126,9 +1126,79 @@ function drawLevel1Room() {
   ctx.restore();
 }
 
+function drawLevel2Room() {
+  if (state.phase !== 2) return;
+
+  ctx.save();
+
+  // Subtle solar-surge atmospheric rim glow
+  const surge = ctx.createRadialGradient(
+    WIDTH / 2,
+    HEIGHT / 2,
+    180,
+    WIDTH / 2,
+    HEIGHT / 2,
+    540
+  );
+  const pulse = 0.08 + 0.04 * Math.sin(state.time * 2.8);
+  surge.addColorStop(0, "rgba(0, 0, 0, 0)");
+  surge.addColorStop(1, `rgba(249, 115, 22, ${pulse.toFixed(3)})`);
+  ctx.fillStyle = surge;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  // Diagonal magnetic interference lines
+  ctx.strokeStyle = "rgba(251, 146, 60, 0.08)";
+  ctx.lineWidth = 1;
+  for (let x = -HEIGHT; x < WIDTH; x += 90) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + HEIGHT * 0.6, HEIGHT - 28);
+    ctx.stroke();
+  }
+
+  // Balcony warning beacons
+  const beaconAlpha = 0.35 + 0.45 * Math.abs(Math.sin(state.time * 4.2));
+  const beacons = [
+    { x: 175, y: 294 },
+    { x: WIDTH - 175, y: 294 },
+  ];
+  for (const b of beacons) {
+    const g = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 26);
+    g.addColorStop(0, `rgba(251, 113, 133, ${beaconAlpha.toFixed(2)})`);
+    g.addColorStop(1, "rgba(251, 113, 133, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Corner framing brackets
+  ctx.strokeStyle = "rgba(249, 115, 22, 0.55)";
+  ctx.lineWidth = 2;
+  const bLen = 24;
+  const pad = 16;
+  ctx.beginPath();
+  ctx.moveTo(pad, pad + bLen);
+  ctx.lineTo(pad, pad);
+  ctx.lineTo(pad + bLen, pad);
+  ctx.moveTo(WIDTH - pad - bLen, pad);
+  ctx.lineTo(WIDTH - pad, pad);
+  ctx.lineTo(WIDTH - pad, pad + bLen);
+  ctx.stroke();
+
+  // Sector label
+  ctx.fillStyle = "rgba(253, 186, 116, 0.85)";
+  ctx.font = "600 10px sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("SECTOR 02 · SOLAR SURGE CHAMBER", pad + 10, pad + 14);
+
+  ctx.restore();
+}
+
 function render() {
   drawBackground();
   drawLevel1Room();
+  drawLevel2Room();
   drawWindingIonTube();
   drawIons();
   drawObservatoryBalconies();
