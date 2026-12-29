@@ -164,11 +164,12 @@ function updateCrystalPayload(dt) {
     crystalPayload.flashTimer = Math.max(0, crystalPayload.flashTimer - dt);
   }
 
-  // Dynamic beam tilt: responds to player position along the tube + Penumbra fine trim
+  // Dynamic beam tilt: responds to player position + Penumbra fine trim + solar penumbra sweep
   const cfg = getCurrentLevelConfig();
   const playerTilt = (player.tubeT - 0.5) * 0.65;
   const trimTilt = quadrupole.penumbra * 0.28;
-  const sway = Math.sin(state.time * cfg.swayFreq) * cfg.swayAmp;
+  const penumbraEffect = getPenumbraIntensityAt(crystalPayload.pivotX);
+  const sway = Math.sin(state.time * cfg.swayFreq) * (cfg.swayAmp + penumbraEffect * 0.14);
   const targetAngle = Math.max(-0.48, Math.min(0.48, playerTilt + trimTilt + sway));
 
   // Spring-damped rotational physics for responsive beam feel
@@ -300,6 +301,64 @@ const orb = {
   radius: 9,
 };
 
+// Moving solar penumbras that sweep across the observatory environment
+let solarPenumbras = [];
+
+function spawnSolarPenumbrasForLevel(level) {
+  const count = level === 2 ? 2 : 1;
+  solarPenumbras = Array.from({ length: count }, (_, i) => ({
+    x: i === 0 ? -120 : WIDTH + 120,
+    y: level === 2 ? 200 + i * 110 : 255,
+    radius: level === 2 ? 115 : 95,
+    speed: (level === 2 ? 95 : 52) * (i % 2 === 0 ? 1 : -1),
+  }));
+}
+
+function updateSolarPenumbras(dt) {
+  for (const sp of solarPenumbras) {
+    sp.x += sp.speed * dt;
+    if (sp.speed > 0 && sp.x - sp.radius > WIDTH + 40) {
+      sp.x = -sp.radius - 40;
+    } else if (sp.speed < 0 && sp.x + sp.radius < -40) {
+      sp.x = WIDTH + sp.radius + 40;
+    }
+  }
+}
+
+function getPenumbraIntensityAt(x) {
+  let intensity = 0;
+  for (const sp of solarPenumbras) {
+    const d = Math.abs(x - sp.x);
+    if (d < sp.radius) {
+      intensity = Math.max(intensity, 1 - d / sp.radius);
+    }
+  }
+  return intensity;
+}
+
+function drawSolarPenumbras() {
+  for (const sp of solarPenumbras) {
+    ctx.save();
+    const grad = ctx.createRadialGradient(sp.x, sp.y, sp.radius * 0.15, sp.x, sp.y, sp.radius);
+    grad.addColorStop(0, "rgba(2, 6, 23, 0.52)");
+    grad.addColorStop(0.55, "rgba(15, 23, 42, 0.28)");
+    grad.addColorStop(0.82, "rgba(249, 115, 22, 0.2)");
+    grad.addColorStop(1, "rgba(249, 115, 22, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle penumbra outer eclipse ring
+    ctx.strokeStyle = "rgba(245, 196, 81, 0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, sp.radius * 0.82, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 // Drifting ions moving through the winding tube
 let ions = [];
 
@@ -327,7 +386,9 @@ function updateIons(dt) {
   const directionBias = quadrupole.penumbra * 0.22;
   const focusScale = 1 - quadrupole.umbra * 0.45;
   for (const ion of ions) {
-    const velocity = ion.speed * focusScale + directionBias;
+    const ptBefore = getIonTubePoint(ion.t);
+    const penumbraBoost = 1 + getPenumbraIntensityAt(ptBefore.x) * 0.45;
+    const velocity = (ion.speed * focusScale + directionBias) * penumbraBoost;
     ion.t += velocity * dt;
     if (ion.t > 1) ion.t -= 1;
     if (ion.t < 0) ion.t += 1;
@@ -460,6 +521,7 @@ function startGame() {
   player.x = startPt.x;
   player.y = startPt.y;
   spawnIonsForLevel(state.selectedLevel);
+  spawnSolarPenumbrasForLevel(state.selectedLevel);
   resetCrystalPayload();
   tutorial.dismissed = false;
   tutorial.moved = false;
@@ -519,6 +581,7 @@ function consumeEnergy(amount) {
 function update(dt) {
   state.time += dt;
   if (state.mode === "paused") return;
+  updateSolarPenumbras(dt);
   updateIons(dt);
   if (state.mode !== "playing") return;
   updateCrystalPayload(dt);
@@ -1199,6 +1262,7 @@ function render() {
   drawBackground();
   drawLevel1Room();
   drawLevel2Room();
+  drawSolarPenumbras();
   drawWindingIonTube();
   drawIons();
   drawObservatoryBalconies();
@@ -1316,5 +1380,6 @@ quadResetBtn.addEventListener("click", () => {
 setupCanvas();
 syncQuadrupoleUI();
 spawnIonsForLevel(state.selectedLevel);
+spawnSolarPenumbrasForLevel(state.selectedLevel);
 window.addEventListener("resize", setupCanvas);
 requestAnimationFrame(loop);
