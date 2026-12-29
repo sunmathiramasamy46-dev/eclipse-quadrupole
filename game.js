@@ -180,9 +180,10 @@ function updateCrystalPayload(dt) {
   crystalPayload.angle += crystalPayload.angularVel * dt;
 
   // Gravity slides the crystal; Umbra (focus) stabilizes it toward the center
-  const gravity = 1.15;
+  const gravity = state.phase === 2 ? 1.32 : 1.15;
+  const penumbraDisturb = state.phase === 2 && quadrupole.umbra < 0.4 ? penumbraEffect * 0.45 : 0;
   const stabilize = quadrupole.umbra * 0.65;
-  crystalPayload.vel += (Math.sin(crystalPayload.angle) * gravity - crystalPayload.offset * stabilize) * dt;
+  crystalPayload.vel += (Math.sin(crystalPayload.angle) * (gravity + penumbraDisturb) - crystalPayload.offset * stabilize) * dt;
   crystalPayload.vel *= Math.pow(0.28, dt); // gentle magnetic damping
   crystalPayload.offset += crystalPayload.vel * dt;
 
@@ -402,7 +403,14 @@ function updateIons(dt) {
     const isFocused = state.mode === "playing" && distT < 0.085 && quadrupole.umbra >= 0.55;
     ion.focused = isFocused;
     if (isFocused && ion.focusCooldown <= 0) {
-      state.score += 5;
+      const inPenumbra = getPenumbraIntensityAt(ptBefore.x) > 0.2;
+      const bonus = state.phase === 2 && inPenumbra ? 10 : 5;
+      state.score += bonus;
+      // Level 2 synergy: focusing ions restores a small amount of crystal stability & energy
+      if (state.phase === 2) {
+        crystalPayload.integrity = Math.min(100, crystalPayload.integrity + 6);
+        state.energy = Math.min(state.maxEnergy, state.energy + 5);
+      }
       ion.focusCooldown = 1.4;
       updateHUD();
     }
