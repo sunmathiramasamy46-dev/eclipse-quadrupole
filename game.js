@@ -87,6 +87,146 @@ const poles = [
   { x: WIDTH * 0.72, y: HEIGHT * 0.7, polarity: 1, color: "#38bdf8" },
 ];
 
+// Crystal payload resting on a tilting balance beam
+const crystalPayload = {
+  pivotX: WIDTH / 2,
+  pivotY: 112,
+  halfLength: 125,
+  angle: 0,      // radians
+  offset: 0,     // -1 (left tip) .. +1 (right tip)
+  vel: 0,
+  integrity: 100,
+  flashTimer: 0,
+  status: "STABLE", // "STABLE" | "WARNING" | "SHATTERED"
+};
+
+function resetCrystalPayload() {
+  crystalPayload.angle = 0;
+  crystalPayload.offset = 0;
+  crystalPayload.vel = 0;
+  crystalPayload.integrity = 100;
+  crystalPayload.flashTimer = 0;
+  crystalPayload.status = "STABLE";
+}
+
+function updateCrystalPayload(dt) {
+  if (crystalPayload.flashTimer > 0) {
+    crystalPayload.flashTimer = Math.max(0, crystalPayload.flashTimer - dt);
+  }
+
+  // Beam tilts with Penumbra control + subtle cosmic sway scaled by level
+  const sway = Math.sin(state.time * (0.9 + state.phase * 0.2)) * (0.08 + state.phase * 0.025);
+  const targetAngle = quadrupole.penumbra * 0.32 + sway;
+  crystalPayload.angle += (targetAngle - crystalPayload.angle) * Math.min(1, dt * 6);
+
+  // Gravity slides the crystal; Umbra (focus) stabilizes it toward the center
+  const gravity = 1.15;
+  const stabilize = quadrupole.umbra * 0.65;
+  crystalPayload.vel += (Math.sin(crystalPayload.angle) * gravity - crystalPayload.offset * stabilize) * dt;
+  crystalPayload.vel *= Math.pow(0.28, dt); // gentle magnetic damping
+  crystalPayload.offset += crystalPayload.vel * dt;
+
+  const absOffset = Math.abs(crystalPayload.offset);
+  if (absOffset >= 1.02) {
+    // Crystal slipped off the beam - reset with a brief flash
+    crystalPayload.status = "SHATTERED";
+    crystalPayload.flashTimer = 1.0;
+    crystalPayload.offset = 0;
+    crystalPayload.vel = 0;
+    crystalPayload.integrity = 100;
+  } else if (absOffset > 0.68) {
+    crystalPayload.status = "WARNING";
+    crystalPayload.integrity = Math.max(0, crystalPayload.integrity - dt * 28);
+    if (crystalPayload.integrity <= 0) {
+      crystalPayload.status = "SHATTERED";
+      crystalPayload.flashTimer = 1.0;
+      crystalPayload.offset = 0;
+      crystalPayload.vel = 0;
+      crystalPayload.integrity = 100;
+    }
+  } else {
+    crystalPayload.status = "STABLE";
+    crystalPayload.integrity = Math.min(100, crystalPayload.integrity + dt * 10);
+  }
+}
+
+function drawCrystalPayload() {
+  const { pivotX, pivotY, halfLength, angle, offset, integrity, status, flashTimer } = crystalPayload;
+
+  ctx.save();
+  ctx.translate(pivotX, pivotY);
+
+  // Fulcrum pedestal arc
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Tilting beam
+  ctx.save();
+  ctx.rotate(angle);
+
+  // Beam body
+  ctx.strokeStyle = status === "WARNING" ? "#f97316" : "#38bdf8";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-halfLength, 0);
+  ctx.lineTo(halfLength, 0);
+  ctx.stroke();
+
+  // Center safe-zone highlight ticks
+  ctx.strokeStyle = "rgba(245, 196, 81, 0.85)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-halfLength * 0.25, -6);
+  ctx.lineTo(-halfLength * 0.25, 6);
+  ctx.moveTo(halfLength * 0.25, -6);
+  ctx.lineTo(halfLength * 0.25, 6);
+  ctx.stroke();
+
+  // Fragile glowing crystal riding on the beam
+  const cx = offset * halfLength;
+  const cy = -18;
+  const crystalColor = flashTimer > 0 || status === "WARNING" ? "#fb7185" : "#67e8f9";
+  const crystalCore = flashTimer > 0 || status === "WARNING" ? "#ffe4e6" : "#ecfeff";
+
+  ctx.shadowColor = crystalColor;
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = crystalColor;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 16);
+  ctx.lineTo(cx + 10, cy);
+  ctx.lineTo(cx, cy + 16);
+  ctx.lineTo(cx - 10, cy);
+  ctx.closePath();
+  ctx.fill();
+
+  // Inner facet highlight
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = crystalCore;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 8);
+  ctx.lineTo(cx + 4, cy);
+  ctx.lineTo(cx, cy + 8);
+  ctx.lineTo(cx - 4, cy);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+
+  // Minimal integrity bar under the fulcrum
+  const barW = 76;
+  const barH = 4;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fillRect(-barW / 2, 16, barW, barH);
+  ctx.fillStyle = status === "WARNING" ? "#fb7185" : "#f5c451";
+  ctx.fillRect(-barW / 2, 16, barW * (integrity / 100), barH);
+
+  ctx.restore();
+}
+
 // Starter energy orb to verify movement & collision
 const orb = {
   x: WIDTH * 0.5,
@@ -207,6 +347,7 @@ function startGame() {
   player.x = startPt.x;
   player.y = startPt.y;
   spawnIonsForLevel(state.selectedLevel);
+  resetCrystalPayload();
   respawnOrb();
   updateHUD();
   showPanel(null);
@@ -232,6 +373,7 @@ function update(dt) {
   if (state.mode === "paused") return;
   updateIons(dt);
   if (state.mode !== "playing") return;
+  updateCrystalPayload(dt);
 
   // Keyboard movement along the winding ion tube
   let moveDir = 0;
@@ -753,6 +895,7 @@ function render() {
   drawIons();
   drawObservatoryBalconies();
   drawQuadrupoleField();
+  drawCrystalPayload();
   drawOrb();
   drawPlayer();
 }
