@@ -49,11 +49,13 @@ const stars = Array.from({ length: 130 }, () => ({
   color: starColors[Math.floor(Math.random() * starColors.length)],
 }));
 
-// Player entity
+// Player entity moving along the winding ion tube
 const player = {
+  tubeT: 0.5,
+  tubeSpeed: 0.38,
   x: WIDTH / 2,
   y: HEIGHT / 2,
-  radius: 14,
+  radius: 13,
   speed: 280,
 };
 
@@ -80,9 +82,14 @@ function setupCanvas() {
 }
 
 function respawnOrb() {
-  const margin = 60;
-  orb.x = margin + Math.random() * (WIDTH - margin * 2);
-  orb.y = margin + Math.random() * (HEIGHT - margin * 2);
+  let nextT = Math.random() * 0.9 + 0.05;
+  if (Math.abs(nextT - player.tubeT) < 0.15) {
+    nextT = (nextT + 0.35) % 0.9 + 0.05;
+  }
+  const pt = getIonTubePoint(nextT);
+  orb.t = nextT;
+  orb.x = pt.x;
+  orb.y = pt.y;
 }
 
 function showPanel(panel) {
@@ -108,9 +115,11 @@ function startGame() {
   state.mode = "playing";
   state.score = 0;
   state.phase = state.selectedLevel;
-  player.speed = 260 + state.selectedLevel * 25;
-  player.x = WIDTH / 2;
-  player.y = HEIGHT / 2;
+  player.tubeT = 0.5;
+  player.tubeSpeed = 0.32 + state.selectedLevel * 0.06;
+  const startPt = getIonTubePoint(player.tubeT);
+  player.x = startPt.x;
+  player.y = startPt.y;
   respawnOrb();
   updateHUD();
   showPanel(null);
@@ -135,34 +144,26 @@ function update(dt) {
   state.time += dt;
   if (state.mode !== "playing") return;
 
-  // Keyboard movement
-  let dx = 0;
-  let dy = 0;
-  if (keys.has("ArrowLeft") || keys.has("KeyA")) dx -= 1;
-  if (keys.has("ArrowRight") || keys.has("KeyD")) dx += 1;
-  if (keys.has("ArrowUp") || keys.has("KeyW")) dy -= 1;
-  if (keys.has("ArrowDown") || keys.has("KeyS")) dy += 1;
-
-  if (dx !== 0 || dy !== 0) {
-    const len = Math.hypot(dx, dy);
-    player.x += (dx / len) * player.speed * dt;
-    player.y += (dy / len) * player.speed * dt;
-  } else if (pointer.active) {
-    const toX = pointer.x - player.x;
-    const toY = pointer.y - player.y;
-    const dist = Math.hypot(toX, toY);
-    if (dist > 4) {
-      const step = Math.min(dist, player.speed * dt);
-      player.x += (toX / dist) * step;
-      player.y += (toY / dist) * step;
-    }
+  // Keyboard movement along the winding ion tube
+  let moveDir = 0;
+  if (keys.has("ArrowLeft") || keys.has("KeyA") || keys.has("ArrowDown") || keys.has("KeyS")) {
+    moveDir -= 1;
+  }
+  if (keys.has("ArrowRight") || keys.has("KeyD") || keys.has("ArrowUp") || keys.has("KeyW")) {
+    moveDir += 1;
   }
 
-  // Clamp player inside bounds
-  player.x = Math.max(player.radius, Math.min(WIDTH - player.radius, player.x));
-  player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y));
+  const boost = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1.5 : 1;
+  if (moveDir !== 0) {
+    player.tubeT = Math.max(0.01, Math.min(0.99, player.tubeT + moveDir * player.tubeSpeed * boost * dt));
+  }
 
-  // Collision with starter orb
+  // Snap player position onto the winding ion tube curve
+  const pt = getIonTubePoint(player.tubeT);
+  player.x = pt.x;
+  player.y = pt.y;
+
+  // Collision with starter orb along the tube
   const distToOrb = Math.hypot(player.x - orb.x, player.y - orb.y);
   if (distToOrb < player.radius + orb.radius) {
     state.score += 10;
@@ -445,8 +446,185 @@ function drawPlayer() {
   ctx.restore();
 }
 
+function drawObservatoryBalconies() {
+  ctx.save();
+
+  const balconies = [
+    { side: "left", x: 0, w: 190, y: 315 },
+    { side: "right", x: WIDTH - 190, w: 190, y: 315 },
+  ];
+
+  for (const b of balconies) {
+    // Support struts angled to the floor
+    ctx.strokeStyle = "rgba(100, 116, 139, 0.45)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    if (b.side === "left") {
+      ctx.moveTo(b.x + 30, b.y + 16);
+      ctx.lineTo(b.x + 12, HEIGHT - 28);
+      ctx.moveTo(b.x + 135, b.y + 16);
+      ctx.lineTo(b.x + 80, HEIGHT - 28);
+    } else {
+      ctx.moveTo(b.x + b.w - 30, b.y + 16);
+      ctx.lineTo(b.x + b.w - 12, HEIGHT - 28);
+      ctx.moveTo(b.x + b.w - 135, b.y + 16);
+      ctx.lineTo(b.x + b.w - 80, HEIGHT - 28);
+    }
+    ctx.stroke();
+
+    // Balcony deck slab
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (b.side === "left") {
+      ctx.moveTo(0, b.y);
+      ctx.lineTo(b.w, b.y);
+      ctx.lineTo(b.w - 18, b.y + 16);
+      ctx.lineTo(0, b.y + 16);
+    } else {
+      ctx.moveTo(WIDTH, b.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(b.x + 18, b.y + 16);
+      ctx.lineTo(WIDTH, b.y + 16);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing trim line under deck
+    ctx.strokeStyle = "rgba(245, 196, 81, 0.7)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (b.side === "left") {
+      ctx.moveTo(0, b.y + 12);
+      ctx.lineTo(b.w - 14, b.y + 12);
+    } else {
+      ctx.moveTo(WIDTH, b.y + 12);
+      ctx.lineTo(b.x + 14, b.y + 12);
+    }
+    ctx.stroke();
+
+    // Safety railing posts & top bar
+    const railTop = b.y - 22;
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(b.x, railTop);
+    ctx.lineTo(b.x + b.w, railTop);
+    for (let px = b.x + 14; px < b.x + b.w; px += 34) {
+      ctx.moveTo(px, railTop);
+      ctx.lineTo(px, b.y);
+    }
+    ctx.stroke();
+
+    // Tiny status console beacon on each balcony
+    const cx = b.side === "left" ? 42 : WIDTH - 58;
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(cx, b.y - 16, 16, 16);
+    ctx.fillStyle = Math.sin(state.time * 4 + cx) > 0 ? "#38bdf8" : "#f5c451";
+    ctx.fillRect(cx + 3, b.y - 12, 10, 4);
+  }
+
+  ctx.restore();
+}
+
+function getIonTubePoint(t) {
+  // Smooth winding S-curve across the single-screen observatory
+  const p0 = { x: 40, y: 265 };
+  const p1 = { x: 260, y: 120 };
+  const p2 = { x: 420, y: 425 };
+  const p3 = { x: 640, y: 255 };
+  const p4 = { x: 780, y: 140 };
+  const p5 = { x: 920, y: 265 };
+
+  if (t <= 0.5) {
+    const u = t * 2;
+    const inv = 1 - u;
+    return {
+      x: inv ** 3 * p0.x + 3 * inv ** 2 * u * p1.x + 3 * inv * u ** 2 * p2.x + u ** 3 * p3.x,
+      y: inv ** 3 * p0.y + 3 * inv ** 2 * u * p1.y + 3 * inv * u ** 2 * p2.y + u ** 3 * p3.y,
+    };
+  }
+  const u = (t - 0.5) * 2;
+  const inv = 1 - u;
+  return {
+    x: inv ** 2 * p3.x + 2 * inv * u * p4.x + u ** 2 * p5.x,
+    y: inv ** 2 * p3.y + 2 * inv * u * p4.y + u ** 2 * p5.y,
+  };
+}
+
+function traceIonTubePath() {
+  ctx.beginPath();
+  const steps = 60;
+  for (let i = 0; i <= steps; i++) {
+    const pt = getIonTubePoint(i / steps);
+    if (i === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  }
+}
+
+function drawWindingIonTube() {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Outer ambient glow
+  traceIonTubePath();
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+  ctx.lineWidth = 42;
+  ctx.stroke();
+
+  // Glass casing border
+  traceIonTubePath();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+  ctx.lineWidth = 26;
+  ctx.stroke();
+
+  // Dark inner glass cavity
+  traceIonTubePath();
+  ctx.strokeStyle = "rgba(8, 15, 32, 0.85)";
+  ctx.lineWidth = 20;
+  ctx.stroke();
+
+  // Inner plasma stream
+  traceIonTubePath();
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // Metallic collar flanges along the tube
+  for (let i = 1; i < 8; i++) {
+    const t = i / 8;
+    const pt = getIonTubePoint(t);
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // Animated ion pulses traveling through the winding tube
+  for (let i = 0; i < 6; i++) {
+    const t = (state.time * 0.18 + i / 6) % 1;
+    const pt = getIonTubePoint(t);
+    ctx.save();
+    ctx.shadowColor = i % 2 === 0 ? "#38bdf8" : "#f5c451";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = i % 2 === 0 ? "#e0f2fe" : "#fde68a";
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 function render() {
   drawBackground();
+  drawWindingIonTube();
+  drawObservatoryBalconies();
   drawQuadrupoleField();
   drawOrb();
   drawPlayer();
