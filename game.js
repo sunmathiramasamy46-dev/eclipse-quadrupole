@@ -7,6 +7,12 @@ const scoreEl = document.getElementById("score");
 const phaseEl = document.getElementById("phase");
 const energyFillEl = document.getElementById("energyFill");
 const energyValueEl = document.getElementById("energyValue");
+const focusFillEl = document.getElementById("focusFill");
+const focusValueEl = document.getElementById("focusValue");
+const stabilityFillEl = document.getElementById("stabilityFill");
+const stabilityValueEl = document.getElementById("stabilityValue");
+const progressFillEl = document.getElementById("progressFill");
+const progressValueEl = document.getElementById("progressValue");
 const overlay = document.getElementById("overlay");
 const menuPanel = document.getElementById("menuPanel");
 const instructionsPanel = document.getElementById("instructionsPanel");
@@ -388,10 +394,29 @@ function togglePause() {
 function updateHUD() {
   scoreEl.textContent = String(state.score);
   phaseEl.textContent = String(state.phase);
+
+  // Energy
   const pct = Math.max(0, Math.min(100, Math.round(state.energy)));
   energyFillEl.style.width = `${pct}%`;
   energyFillEl.classList.toggle("low", pct <= 25);
   energyValueEl.textContent = `${pct}%`;
+
+  // Ion Focus (from Umbra control)
+  const focusPct = Math.round(quadrupole.umbra * 100);
+  focusFillEl.style.width = `${focusPct}%`;
+  focusValueEl.textContent = `${focusPct}%`;
+
+  // Crystal Stability
+  const stabPct = Math.max(0, Math.min(100, Math.round(crystalPayload.integrity)));
+  stabilityFillEl.style.width = `${stabPct}%`;
+  stabilityFillEl.classList.toggle("low", stabPct <= 35);
+  stabilityValueEl.textContent = `${stabPct}%`;
+
+  // Level Progress (target score = phase * 100)
+  const targetScore = state.phase * 100;
+  const progPct = Math.min(100, Math.round((state.score / targetScore) * 100));
+  progressFillEl.style.width = `${progPct}%`;
+  progressValueEl.textContent = `${progPct}%`;
 }
 
 function consumeEnergy(amount) {
@@ -407,6 +432,7 @@ function update(dt) {
   updateIons(dt);
   if (state.mode !== "playing") return;
   updateCrystalPayload(dt);
+  updateHUD();
 
   // Keyboard movement along the winding ion tube
   let moveDir = 0;

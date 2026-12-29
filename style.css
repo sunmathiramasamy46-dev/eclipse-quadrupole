@@ -92,10 +92,31 @@ body {
   background: linear-gradient(90deg, #fb7185, #f97316);
 }
 
+.focus-fill {
+  background: linear-gradient(90deg, #38bdf8, #a78bfa);
+}
+
+.stability-fill {
+  background: linear-gradient(90deg, #22d3ee, #67e8f9);
+}
+
+.progress-fill {
+  background: linear-gradient(90deg, #f5c451, #fb923c);
+}
+
 .energy-text {
-  font-size: 0.95rem;
-  min-width: 40px;
+  font-size: 0.9rem;
+  min-width: 38px;
   text-align: right;
+}
+
+.hud {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.energy-track {
+  width: 68px;
 }
 
 .canvas-container {
